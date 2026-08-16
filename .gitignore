@@ -1,0 +1,42 @@
+# Unity generated
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]serSettings/
+[Mm]emoryCaptures/
+crashlytics-build.properties
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.user
+
+# Build output
+[Bb]uilds/
+
+# XREAL SDK: NOT redistributable here (XREAL's license) and >100 MB anyway.
+# Get 3.1.0 from developer.xreal.com, then see "Setup from a fresh clone" in
+# README.md — sdk-patches/ has the required patches + apply script.
+com.xreal.xr.tar.gz
+com.xreal.xr.orig.tar.gz
+
+# XREAL binaries extracted from the SDK (see README setup)
+Assets/Plugins/Android/nr_api.aar
+
+# Companion app installer (XREAL's, not ours to publish)
+ControlGlasses-*.apk
+
+# XREAL's imported sample code (their license; only used by the -Sample diagnostic
+# build — reimport via Package Manager > Samples > Camera Features if needed)
+Assets/Samples/
+Assets/Samples.meta
+
+# Local icon explorations (chosen icon lives in Assets/Icons/)
+IconConcepts/
+
+# Local development notes, not part of the published project
+CLAUDE.md

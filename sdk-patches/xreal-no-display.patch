@@ -1,0 +1,82 @@
+--- sdk/package/Runtime/Scripts/XREALXRLoader.cs	2025-10-29 08:38:57.661561700 +0100
++++ patch/package/Runtime/Scripts/XREALXRLoader.cs	2026-08-16 18:41:27.993265100 +0200
+@@ -175,6 +175,11 @@
+                 Debug.LogError("Unable to start XREAL XR Plugin. Failed to load input subsystem.");
+                 return false;
+             }
++// XREAL_NO_DISPLAY patch (Blise/XrealApp): with the define set, the display
++// subsystem is never created, so the native display path (GfxThreadStart ->
++// CreateDisplayLayer -> OverlayBase::InitSwapchain, which null-derefs on
++// Android 16 / S26 Ultra) cannot be reached. Camera-only apps don't need it.
++#if !XREAL_NO_DISPLAY
+ #if UNITY_STANDALONE
+             if (s_UseDisplaySubsystem)
+ #endif
+@@ -186,6 +191,7 @@
+                     return false;
+                 }
+             }
++#endif
+ #if XR_ARFOUNDATION
+             CreateSubsystem<XRSessionSubsystemDescriptor, XRSessionSubsystem>(s_SessionSubsystemDescriptors, "XREAL Session");
+             CreateSubsystem<XRPlaneSubsystemDescriptor, XRPlaneSubsystem>(s_PlaneSubsystemDescriptors, "XREAL Plane Detection");
+@@ -234,12 +240,14 @@
+                 return false;
+             }
+ 
++#if !XREAL_NO_DISPLAY // XREAL_NO_DISPLAY patch, see Initialize()
+ #if UNITY_STANDALONE
+             if (s_UseDisplaySubsystem)
+ #endif
+             {
+                 StartSubsystem<XRDisplaySubsystem>();
+             }
++#endif
+ #if XR_HANDS && !UNITY_IOS
+             StartSubsystem<XRHandSubsystem>();
+ #endif
+--- sdk/package/Runtime/Scripts/XREALCallbackHandler.cs	2025-10-29 08:38:57.660801000 +0100
++++ patch/package/Runtime/Scripts/XREALCallbackHandler.cs	2026-08-16 18:50:42.444215100 +0200
+@@ -170,10 +170,12 @@
+             {
+                 if (XREALMainThreadDispatcher.Singleton.IsPaused && data.actionType == XREALActionType.ACTION_TYPE_FORCE_QUIT)
+                 {
++#if !XREAL_NO_DISPLAY // XREAL_NO_DISPLAY patch: camera-only app rides out session FORCE_QUIT
+                     Task.Run(() =>
+                     {
+                         XREALPlugin.QuitApplication(false);
+                     });
++#endif
+                 }
+                 else
+                 {
+@@ -266,13 +268,13 @@
+                     break;
+                 case XREALActionType.ACTION_TYPE_DISCONNECT:
+                     OnXREALGlassesDisconnect?.Invoke(XREALGlassesDisconnectReason.GLASSES_DEVICE_DISCONNECT);
+-#if UNITY_ANDROID
++#if UNITY_ANDROID && !XREAL_NO_DISPLAY // XREAL_NO_DISPLAY patch: unplug must not kill the app
+                     XREALPlugin.QuitApplication();
+ #endif
+                     break;
+                 case XREALActionType.ACTION_TYPE_FORCE_QUIT:
+                     OnXREALGlassesDisconnect?.Invoke(XREALGlassesDisconnectReason.NOTIFY_TO_QUIT_APP);
+-#if UNITY_ANDROID
++#if UNITY_ANDROID && !XREAL_NO_DISPLAY // XREAL_NO_DISPLAY patch: session drop must not kill the app
+                     XREALPlugin.QuitApplication();
+ #endif
+                     break;
+--- sdk/package/Runtime/Scripts/Android/Notification/XREALNativeErrorNotification.cs	2025-10-29 08:38:57.657580900 +0100
++++ patch/package/Runtime/Scripts/Android/Notification/XREALNativeErrorNotification.cs	2026-08-16 18:50:45.721501200 +0200
+@@ -65,6 +65,11 @@
+         void OnErrorCallback(XREALErrorCode errorCode, string defaultContent)
+         {
+             Debug.Log("[XREALErrorReceiver] OnErrorCallback " + errorCode);
++#if XREAL_NO_DISPLAY
++            // XREAL_NO_DISPLAY patch: no SDK error popups (their every close action
++            // quits the app). The camera-only app surfaces state via its own UI.
++            return;
++#endif
+ 
+             PopupUIType uiType = GetPopUIType(errorCode);
+ 
